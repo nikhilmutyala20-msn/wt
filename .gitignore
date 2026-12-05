@@ -9,8 +9,9 @@ data/*
 !data/ground_truth/
 data/ground_truth/*
 !data/ground_truth/README.md
-**/models/
-*.pt
+**/models/*
+!**/models/pitch_detector.pt
+!**/models/ball_detector.pt
 
 # Python environments, bytecode, and test caches
 .venv/
