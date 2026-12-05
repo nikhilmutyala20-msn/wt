@@ -1,0 +1,20 @@
+services:
+  wickettracker:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - wickettracker-data:/app/backend/data
+    environment:
+      WICKETTRACKER_HOST: 0.0.0.0
+      WICKETTRACKER_PORT: 8000
+      WICKETTRACKER_DATA_DIR: /app/backend/data
+      WICKETTRACKER_MODEL_DIR: /app/backend/models
+      WICKETTRACKER_MAX_UPLOAD_BYTES: 5368709120
+      WICKETTRACKER_FULL_MATCH_TIMEOUT_SECONDS: 14400
+    restart: unless-stopped
+
+volumes:
+  wickettracker-data:

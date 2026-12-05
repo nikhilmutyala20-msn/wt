@@ -1,0 +1,6 @@
+numpy<2.3
+opencv-python<5
+Pillow
+scipy
+ultralytics
+reportlab

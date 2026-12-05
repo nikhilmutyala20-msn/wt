@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>WicketTracker — Ball Pitching & Dismissal-Zone Analytics</title>
+    <meta
+      name="description"
+      content="WicketTracker analyses cricket match video to find wicket clips, locate where the ball pitched, and map dismissal zones with heatmaps, grids and a PDF coaching report."
+    />
+    <meta name="theme-color" content="#000000" />
+    <script>
+      (() => {
+        let theme = "dark";
+        try {
+          const saved = localStorage.getItem("wickettracker-theme");
+          if (saved === "light" || saved === "dark") theme = saved;
+        } catch {
+          // Keep the dark default when browser storage is unavailable.
+        }
+        document.documentElement.dataset.theme = theme;
+        document.documentElement.style.colorScheme = theme;
+        document.querySelector('meta[name="theme-color"]').content =
+          theme === "light" ? "#F8FAFC" : "#000000";
+      })();
+    </script>
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="WicketTracker — Ball Pitching & Dismissal-Zone Analytics" />
+    <meta
+      property="og:description"
+      content="Upload a cricket match or delivery clip and get ball-pitching and dismissal-zone analytics."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet" />
+  </head>
+  <body class="bg-black text-slate-100 antialiased">
+    <noscript>WicketTracker needs JavaScript enabled to run.</noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
