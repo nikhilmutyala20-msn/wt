@@ -1,32 +1,30 @@
-# WicketTracker architecture
+# Architecture
 
-## Components
+WicketTracker splits broadcast event extraction (`backend/ocr/`), computer-vision pitching analysis (`backend/*`), HTTP orchestration (`backend/api_server/`), and the React client (`frontend/`).
 
-- React/Vite frontend: upload UI, progress polling, result cards, history, and themes.
-- Python HTTP API: sessions, upload validation, job orchestration, artifact serving.
-- OCR pipeline: scoreboard observation, cricket chronology, wicket validation, and clip extraction.
-- Tracking pipeline: pitch and ball detection, temporal association, bounce estimation, and line/length analytics.
-- Local storage: uploaded videos and generated analyses under `backend/data/` or `WICKETTRACKER_DATA_DIR`.
-- Optional Modal worker: on-demand A10G GPU analysis with temporary input/output storage.
+## End-to-End Flow
 
-## Processing flow
+```text
+Frontend (React SPA)
+   │  REST JSON + binary uploads (/api/*)
+   ▼
+HTTP Server (backend/api_server)
+   ├── Mode A (full_match) ──► backend/ocr (scoreboard OCR, replay/DRS filtering, wicket clips)
+   │                                │
+   │                                ▼
+   └── Mode B (single_clip) ────► VideoDeliveryProcessor (streaming 2-pass decode)
+                                    ├── PitchDetector -> PitchGeometry (20.12m x 3.05m homography)
+                                    ├── BallDetector (pitch corridor ROI)
+                                    ├── InternalBallTracker (camera cuts + temporal chain)
+                                    ├── BounceDetector (bounce frame / full-toss fallback)
+                                    ├── PitchingPointEstimator + length_classification
+                                    └── PitchingDetailsRenderer (4 PNGs + HTML coach report)
+```
 
-For Full Match mode:
+## Design Notes
 
-1. The API saves one complete match video.
-2. The OCR pipeline processes scoreboard evidence and extracts verified wicket clips.
-3. Verified clips are tracked independently.
-4. Aggregate maps and an HTML report are generated.
-
-For Individual Clips mode:
-
-1. The API saves each selected clip.
-2. Each clip is decoded and processed by the shared tracking pipeline.
-3. Confirmed trajectories are combined for aggregate analytics.
-
-The API does not simulate outputs: every response is based on processed video frames.
-
-When `WICKETTRACKER_EXECUTION_BACKEND=modal`, the local API uploads selected videos
-to a temporary Modal Volume, starts a GPU job, polls its progress, and retrieves
-approved report artifacts for the existing UI. The per-job cloud files are removed
-after retrieval; local mode remains the default.
+- **Streaming Two-Pass Video Reading (`backend/video_processing/processor.py`)**: Scans coarse pitch boxes and camera cuts on Pass 1, stabilizes per-segment baselines, then runs frame-by-frame geometry and ball detection on Pass 2 without holding all decoded BGR frames in memory.
+- **Closed-Form Planar Homography (`backend/pitch_detection/geometry.py`)**: Maps pixels to physical pitch coordinates (lateral offset from centre stump, distance from striker's stumps in meters) using MCC dimensions (`20.12 m × 3.05 m`, popping crease at `1.22 m`).
+- **Internal Tracking Scope (`backend/ball_tracking/tracker.py`)**: Links ball candidates across up to 8 frames inside each camera segment solely to identify the bounce frame and ground coordinates; full flight-curve reconstruction is intentionally excluded.
+- **Pace vs. Spin Classification (`backend/length_classification/classifier.py`)**: Uses flight duration (`>= 0.72 s` for spin when set to `auto`) to switch between pace (`5.0–8.0 m` Good) and spin (`3.0–5.2 m` Good) length thresholds, plus RHB/LHB symmetry for off-side corridor (`0–30.5 cm`) and LBW in-line eligibility.
+- **Storage Hygiene (`backend/api_server/storage.py`)**: Uploads are stored in isolated UUID session folders and deleted automatically once analysis finishes; stale upload sessions are purged at startup and on `/api/storage/cleanup`.

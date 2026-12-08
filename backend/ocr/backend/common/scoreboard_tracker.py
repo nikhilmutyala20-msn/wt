@@ -5,8 +5,7 @@ cricket readings decays; a new location found by a global scan takes over.
 The tracker also decides *what to OCR next*: the padded ROI of the best track
 (cheap) or the whole frame (rediscovery).
 """
-from dataclasses import dataclass, field, asdict
-from .scoreboard_parser import box_rect
+from dataclasses import dataclass, asdict
 
 
 @dataclass

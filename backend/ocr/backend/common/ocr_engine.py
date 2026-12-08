@@ -1,6 +1,6 @@
 """EasyOCR wrapper: global (rediscovery) scans + cached ROI reads + scorebug sub-panel enhancement."""
 from collections import Counter
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass
 from typing import List
 import os
 import re
@@ -220,7 +220,7 @@ def read_yellow_score_box(frame, box, timestamp: float, line_reader=None, allow_
     return out
 
 
-def _filter_Replaced_yellow_obs(obs_list: List[OCRObservation], box, sub_obs: List[OCRObservation]) -> List[OCRObservation]:
+def _filter_replaced_yellow_obs(obs_list: List[OCRObservation], box, sub_obs: List[OCRObservation]) -> List[OCRObservation]:
     """When the dedicated yellow-box reader produced a full reading (over.ball + score), drop lower-res general-OCR boxes inside it."""
     if not sub_obs or len(sub_obs) < 2 or box is None:
         return list(sub_obs) + list(obs_list)
@@ -235,6 +235,9 @@ def _filter_Replaced_yellow_obs(obs_list: List[OCRObservation], box, sub_obs: Li
             continue
         kept.append(o)
     return list(sub_obs) + kept
+
+
+_filter_Replaced_yellow_obs = _filter_replaced_yellow_obs
 
 
 def _has_valid_candidate(obs_list, frame_size):
@@ -457,7 +460,7 @@ class OCREngine:
         img = cv2.resize(frame, (int(w * scale), int(h * scale)), interpolation=cv2.INTER_AREA) if scale < 1.0 else frame
         out = self._run(img, 0, 0, scale, timestamp, self.cfg.min_ocr_confidence)
         box, sub_obs = self._subpanel_obs(frame, timestamp, existing_obs=out)
-        out = _filter_Replaced_yellow_obs(out, box, sub_obs)
+        out = _filter_replaced_yellow_obs(out, box, sub_obs)
         if not _has_valid_candidate(out, (w, h)):
             band_obs = self._scan_bands_fallback(frame, timestamp)
             if band_obs:
@@ -485,7 +488,7 @@ class OCREngine:
             crop = cv2.resize(crop, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
         out = self._run(crop, x0, y0, scale, timestamp, self.cfg.min_ocr_confidence)
         box, sub_obs = self._subpanel_obs(frame, timestamp, roi=roi, existing_obs=out)
-        out = _filter_Replaced_yellow_obs(out, box, sub_obs)
+        out = _filter_replaced_yellow_obs(out, box, sub_obs)
         out.extend(self._drs_banner_obs(frame, timestamp))
         self.calls_roi += 1; self.time_roi += time.perf_counter() - t
         self._roi_cache = (tuple(roi), small, out)
@@ -528,7 +531,10 @@ class OCREngine:
             if inter <= 0: return 0.0
             ua = max(1.0, (a[2] - a[0]) * (a[3] - a[1]) + (b[2] - b[0]) * (b[3] - b[1]) - inter)
             return inter / ua
+        frame_size = (frame.shape[1], frame.shape[0])
+        variants_run = 0
         for variant in variants:
+            variants_run += 1
             for obs in self._run(variant, x0, y0, scale, timestamp, self.cfg.min_ocr_confidence):
                 r = rect(obs)
                 match = None
@@ -537,10 +543,12 @@ class OCREngine:
                         match = i; break
                 if match is None: merged.append(obs)
                 elif obs.confidence > merged[match].confidence: merged[match] = obs
+            if _has_valid_candidate(merged, frame_size):
+                break
         box, sub_obs = self._subpanel_obs(frame, timestamp, roi=roi, existing_obs=merged)
-        merged = _filter_Replaced_yellow_obs(merged, box, sub_obs)
+        merged = _filter_replaced_yellow_obs(merged, box, sub_obs)
         merged.extend(self._drs_banner_obs(frame, timestamp))
-        self.calls_roi += len(variants)
+        self.calls_roi += variants_run
         self.calls_enhanced = getattr(self, 'calls_enhanced', 0) + 1
         self.time_roi += time.perf_counter() - t
         return merged

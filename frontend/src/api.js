@@ -17,9 +17,7 @@ async function request(path, options) {
   }
 
   if (!response.ok) {
-    const error = new Error(data.detail || "The backend request failed.");
-    error.status = response.status;
-    throw error;
+    throw new Error(data.detail || "The backend request failed.");
   }
   return data;
 }

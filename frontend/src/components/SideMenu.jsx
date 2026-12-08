@@ -45,7 +45,7 @@ export default function SideMenu({ open, page, mode, onClose, onGo, onOpenAnalys
             <button
               type="button"
               onClick={() => onGo("landing")}
-              className="brand-action mb-2 flex w-full items-center gap-3 rounded-xl bg-gradient-to-r from-blue-500 to-pink-500 px-4 py-3 text-left text-base font-bold text-white shadow-md transition hover:brightness-110"
+              className="mb-2 flex w-full items-center gap-3 rounded-xl bg-gradient-to-r from-blue-500 to-pink-500 px-4 py-3 text-left text-base font-bold text-white shadow-md transition hover:brightness-110"
             >
               <Home className="h-5 w-5" />
               Home
@@ -72,14 +72,10 @@ export default function SideMenu({ open, page, mode, onClose, onGo, onOpenAnalys
                   <li key={m.key}>
                     <button
                       type="button"
-                      disabled={m.comingSoon}
                       onClick={() => onOpenAnalyser(m.key)}
-                      className={`${rowClass(page === "workspace" && mode === m.key)} !py-2 !text-sm ${m.comingSoon ? "cursor-not-allowed opacity-60" : ""}`}
+                      className={`${rowClass(page === "workspace" && mode === m.key)} !py-2 !text-sm`}
                     >
                       {m.title}
-                      {m.comingSoon && (
-                        <span className="ml-auto shrink-0 rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-bold text-amber-300">Soon</span>
-                      )}
                     </button>
                   </li>
                 ))}

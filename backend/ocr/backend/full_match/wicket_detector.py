@@ -6,7 +6,7 @@ ALONE never yields CONFIRMED.
 """
 import re
 from ..common.event_model import WicketEvent
-from ..common.over_ball_parser import format_delivery, ball_index
+from ..common.over_ball_parser import format_delivery
 from .match_state import MatchState
 from .delivery_locator import locate_delivery
 
@@ -121,7 +121,6 @@ class WicketDetector:
             status = 'DATA_INSUFFICIENT'
             ev['reason'] = 'scoreboard_gap_too_large_to_localise_delivery'
         if after.confidence >= 0.7: conf += 0.05
-        w_out = sum(dismissal_signal(h.get('text', ''))[0] for h in out_hits[:3])
         if out_hits: conf += 0.05 + min(0.05, 0.02 * len(out_hits))
         kinds = sorted({h.get('kind') for h in out_hits if h.get('kind')})
         if kinds: ev['dismissal_text'] = kinds
@@ -141,7 +140,7 @@ class WicketDetector:
                             drs_state=drs_state, **base)]
 
     # ------------------------------------------------------------------
-    def from_innings_start(self, state: MatchState, first_seen, prev_first_seen=None):
+    def from_innings_start(self, state: MatchState, first_seen):
         """Create review candidates when the first readable scoreboard already shows wickets down.
 
         The score proves that wickets had fallen by this point, but it does NOT prove the exact event
@@ -171,7 +170,7 @@ class WicketDetector:
         """OUT/WICKET text with no scoreboard transition -> CANDIDATE (never CONFIRMED)."""
         if not primary or not hits:
             return None
-        t0 = hits[0]['timestamp']; t1 = hits[-1]['timestamp']
+        t0 = hits[0]['timestamp']
         start = max(primary.first_seen or 0.0, t0 - self.cfg.max_delivery_window)
         drs_state = (drs_episode or {}).get('state', 'NO_REVIEW')
         kinds = sorted({h.get('kind') for h in hits if h.get('kind')})

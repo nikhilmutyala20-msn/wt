@@ -6,7 +6,7 @@ from ..common.config import Config
 from ..common.video_reader import VideoReader
 from ..common.ocr_engine import OCREngine, detect_yellow_score_box, read_yellow_score_box
 from ..common.checkpoint import CheckpointManager
-from ..common.scoreboard_parser import build_candidates, box_rect
+from ..common.scoreboard_parser import build_candidates
 from ..common.scoreboard_tracker import ScoreboardTracker, _iou
 from ..common.temporal_fusion import TemporalFusion
 from ..common.replay_detector import ReplayDetector
@@ -56,7 +56,6 @@ class FullMatchOCR:
         self._out_clusters = []
         self._dense_until = -1.0; self._global_until = -1.0
         self._raw_states = []
-        self._hidden_samples = 0
         self._pending_events = []
         self._ad_seen, self._learned_ad = {}, set()
         self._yellow_scorebug_seen = False
@@ -284,8 +283,6 @@ class FullMatchOCR:
                             last_ev.evidence['ball_delta'] = 1
                             last_ev.evidence.pop('delivery_kind', None)
                             last_ev.evidence.pop('delivery_kind_note', None)
-                elif not visible:
-                    self._hidden_samples += 1
                 self.replay.feed(ts, chronology_kind=kind, text=raw_text, visual=visual,
                                  scoreboard_hidden=not visible)
 
@@ -547,6 +544,7 @@ class FullMatchOCR:
                 and 0 <= (ball_index(ob[0], ob[1]) - p_idx) <= 1
             ]
             if not term_raw and hi_t > lo_t + self.cfg.min_ball_gap:
+                probe_cap = None
                 try:
                     import cv2
                     probe_cap = cv2.VideoCapture(self.video_path)
@@ -569,9 +567,11 @@ class FullMatchOCR:
                                     term_raw.append((pt, psc, pob))
                                     break
                             pt += 0.5
-                        probe_cap.release()
                 except Exception:
                     pass
+                finally:
+                    if probe_cap is not None:
+                        probe_cap.release()
             if term_raw:
                 rt, rsc, rob = term_raw[0]
                 if last_sp['last_seen'] >= rt:

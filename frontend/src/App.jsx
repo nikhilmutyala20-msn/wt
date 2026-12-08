@@ -3,16 +3,13 @@
 import { useState } from "react";
 import Logo from "./components/Logo";
 import SideMenu from "./components/SideMenu";
-import ThemeToggle from "./components/ThemeToggle";
 import AnalyserPage from "./pages/AnalyserPage";
 import LandingPage from "./pages/LandingPage";
 import ModeSelectPage from "./pages/ModeSelectPage";
 import HistoryPage from "./pages/HistoryPage";
 import InfoPage from "./pages/InfoPage";
-import { useTheme } from "./theme/ThemeContext";
 
 export default function App() {
-  const { theme } = useTheme();
   const [page, setPage] = useState("landing");
   const [mode, setMode] = useState("single_clip");
   const [menuOpen, setMenuOpen] = useState(false);
@@ -39,9 +36,7 @@ export default function App() {
         className="pointer-events-none fixed inset-0 -z-10"
         style={{
           background:
-            theme === "light"
-              ? "radial-gradient(ellipse 80% 50% at 50% -10%, rgba(37,99,235,0.12), transparent 70%), radial-gradient(ellipse 60% 40% at 85% 90%, rgba(236,72,153,0.08), transparent 70%)"
-              : "radial-gradient(ellipse 80% 50% at 50% -10%, rgba(59,130,246,0.16), transparent 70%), radial-gradient(ellipse 60% 40% at 85% 90%, rgba(236,72,153,0.12), transparent 70%)",
+            "radial-gradient(ellipse 80% 50% at 50% -10%, rgba(59,130,246,0.16), transparent 70%), radial-gradient(ellipse 60% 40% at 85% 90%, rgba(236,72,153,0.12), transparent 70%)",
         }}
       />
 
@@ -54,18 +49,15 @@ export default function App() {
             aria-expanded={menuOpen}
             className="rounded-xl p-1"
           >
-            <Logo light={theme === "dark"} />
+            <Logo />
           </button>
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={() => goTo("howto")}
-              className="text-sm font-semibold text-slate-200 hover:text-pink-300"
-            >
-              How to use
-            </button>
-            <ThemeToggle />
-          </div>
+          <button
+            type="button"
+            onClick={() => goTo("howto")}
+            className="text-sm font-semibold text-slate-200 hover:text-pink-300"
+          >
+            How to use
+          </button>
         </div>
       </header>
 
@@ -95,7 +87,7 @@ export default function App() {
                 "Universal scoreboard OCR (T20, ODI, Test) or direct individual-clip input",
                 "Verified wicket clip localization with DRS and replay filtering",
                 "Pitch and ball detection with camera-cut rejection",
-                "Perspective homography and trajectory bounce estimation",
+                "Perspective homography, internal ball tracking, and bounce pitching-point estimation",
                 "Line/length classification, aggregate heatmaps, and automatic source-video cleanup",
               ]}
             />

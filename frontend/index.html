@@ -6,24 +6,9 @@
     <title>WicketTracker — Ball Pitching & Dismissal-Zone Analytics</title>
     <meta
       name="description"
-      content="WicketTracker analyses cricket match video to find wicket clips, locate where the ball pitched, and map dismissal zones with heatmaps, grids and a PDF coaching report."
+      content="WicketTracker analyses cricket match video to find wicket clips, locate where the ball pitched, and map dismissal zones with heatmaps, grids and a coaching report."
     />
     <meta name="theme-color" content="#000000" />
-    <script>
-      (() => {
-        let theme = "dark";
-        try {
-          const saved = localStorage.getItem("wickettracker-theme");
-          if (saved === "light" || saved === "dark") theme = saved;
-        } catch {
-          // Keep the dark default when browser storage is unavailable.
-        }
-        document.documentElement.dataset.theme = theme;
-        document.documentElement.style.colorScheme = theme;
-        document.querySelector('meta[name="theme-color"]').content =
-          theme === "light" ? "#F8FAFC" : "#000000";
-      })();
-    </script>
     <meta property="og:type" content="website" />
     <meta property="og:title" content="WicketTracker — Ball Pitching & Dismissal-Zone Analytics" />
     <meta

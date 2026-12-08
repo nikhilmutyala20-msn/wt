@@ -3,7 +3,7 @@ opencv-python>=4.10,<5
 Pillow
 scipy
 ultralytics
-reportlab
+matplotlib>=3.8
 easyocr>=1.7.2
 pytesseract>=0.3.10
 torch>=2.2

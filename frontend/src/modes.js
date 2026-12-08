@@ -3,11 +3,9 @@
 import { Clapperboard, Film } from "lucide-react";
 
 // The two analysis modes and all the text that changes between them.
-// "comingSoon" modes are shown but cannot be opened yet.
 export const MODES = [
   {
     key: "full_match",
-    comingSoon: false,
     allowMultiple: false, // one video only
     icon: Film,
     title: "Full Match Analyser", // page heading and menu label
@@ -22,7 +20,6 @@ export const MODES = [
   },
   {
     key: "single_clip",
-    comingSoon: false,
     allowMultiple: true, // several clips can be uploaded together
     icon: Clapperboard,
     title: "Individual Wicket Clip Analyser",

@@ -1,72 +1,80 @@
 # WicketTracker
 
-WicketTracker is an end-to-end cricket broadcast OCR, automatic wicket-clip extraction, and ball-pitching analytics application.
+WicketTracker analyses cricket broadcast footage and delivery clips to find where the ball pitched, classify line and length on a standard 20.12 m × 3.05 m MCC pitch, and generate pitch maps and an HTML coaching report.
 
-## Features
+Internal ball tracking is used strictly to preserve temporal continuity across frames so the bounce frame and ground pitching coordinates can be estimated—not to reconstruct or draw full ball-flight curves.
 
-- **Full Match Mode (Universal Scoreboard OCR v15)**: Reads T20, ODI, and Test scoreboards across top/bottom and light/dark scorebugs (`RUNS/WICKETS` and `WICKETS-RUNS`), filters replays and DRS reviews, extracts verified wicket-taking delivery clips, and runs ball/pitch tracking on each confirmed wicket.
-- **Individual Clips Mode**: Processes pre-cut delivery clips (up to 20 per batch) for fast ball detection, camera-cut rejection, perspective homography, trajectory bounce estimation, and line-and-length classification.
-- **Automatic Storage Management**: Uploaded source videos are automatically deleted right after analysis completes, keeping only lightweight PNG pitch maps, the interactive HTML coach report, and `analysis_summary.json`. Stale abandoned upload sessions older than 24 hours are purged on server startup.
-- **Outputs**:
-  - `pitch_kde_heatmap_12_wickets.png`
-  - `output_2_topdown_pitch_length_map.png`
-  - `output_3_broadcast_and_length_zone_pitch_map.png`
-  - `line_length_matrix_heatmap.png`
-  - `coach_wicket_zone_heatmap_report.html`
+## Modes
 
-## Project Structure
+1. **Full Match (`full_match`)** — Upload a full match video. The OCR pipeline scans the scoreboard, filters replays and overturned DRS reviews, extracts verified wicket-taking delivery clips, and runs pitching-point analysis on each clip.
+2. **Individual Clips (`single_clip`)** — Upload up to 20 delivery clips directly. Each clip runs through pitch detection, pitch-corridor ball tracking, bounce identification, length/line classification, and heatmap generation.
+
+Uploaded source videos are cleaned up automatically after an analysis completes.
+
+## Quick Start
+
+### Local Setup
+
+```bash
+# Python runtime (required for CV/OCR video analysis)
+pip install -r backend/requirements.txt
+
+# Frontend build
+npm --prefix frontend install
+npm run build
+
+# Start API + built frontend (http://127.0.0.1:3000)
+npm start
+```
+
+Place `pitch_detector.pt` and `ball_detector.pt` inside `backend/models/` (or point `WICKETTRACKER_MODEL_DIR` to your weights directory).
+
+### Docker
+
+```bash
+docker compose up --build
+```
+
+### CLI & Tests
+
+```bash
+# Run unit, integration, and regression tests
+npm test
+
+# Pipeline CLI self-test (homography + zone/line checks)
+python3 backend/ball_tracking_pipeline.py --self-test
+
+# Analyze a video or folder of clips directly
+python3 backend/ball_tracking_pipeline.py --source path/to/clips --output-dir ./outputs
+
+# Synthetic benchmark & optional ground-truth evaluation
+python3 scripts/evaluate_pipeline.py --synthetic
+```
+
+## Project Layout
 
 ```text
-WicketTracker/
-├── backend/
-│   ├── api.py                      # HTTP API, static frontend serving, and storage cleanup
-│   ├── ball_tracking_pipeline.py   # Pitch/ball tracking, homography, and heatmap rendering
-│   ├── models/                     # ball_detector.pt and pitch_detector.pt
-│   └── ocr/                        # Full-match OCR v15 (T20/ODI/Test, EasyOCR + Tesseract)
-├── frontend/                       # React + Tailwind + Vite web UI
-└── frontend/dist/                  # Built production frontend assets
+backend/
+  api.py                    # HTTP entrypoint (re-exports backend.api_server)
+  api_server/               # Request handler, upload sessions, job tracking, runner
+  ball_detection/           # Pitch-corridor ball detector
+  ball_tracking/            # Camera-cut detector, DP ball linker, bounce detector
+  ball_tracking_pipeline.py # Pipeline facade + CLI
+  config/                   # Environment settings & MCC pitch constants
+  heatmap/                  # Broadcast KDE, top-down/dual maps, matrix & HTML report
+  inference/                # Ultralytics YOLO loader + pure-NumPy .pt fallback
+  length_classification/    # Pace/spin length zones, line, corridor & LBW rules
+  models/                   # Detector weights
+  ocr/                      # Full-match scoreboard OCR, chronology & clip extraction
+  pitch_detection/          # Pitch detector & planar homography geometry
+  pitching_point/           # Pitching-point estimation
+  video_processing/         # Streaming two-pass video processor
+frontend/                   # React + Vite + Tailwind web interface
+scripts/                    # Evaluation harness
+tests/                      # Unit, integration, and regression tests
 ```
 
-## Quick Start (Local PC)
+## Further Docs
 
-1. Install Python dependencies (and `ffmpeg` + `tesseract-ocr`):
-
-```bash
-python -m pip install -r requirements.txt
-```
-
-2. Run the backend self-test:
-
-```bash
-python backend/ball_tracking_pipeline.py --self-test
-```
-
-3. Build the frontend and start the server:
-
-```bash
-cd frontend
-npm ci
-npm run build
-cd ..
-python backend/api.py
-```
-
-Open `http://127.0.0.1:8000` in your browser. (For development with hot reload, run `npm run dev` in `frontend/` alongside `python backend/api.py`.)
-
-## Docker
-
-```bash
-docker compose up --build -d
-```
-
-Open `http://127.0.0.1:8000` in your browser. The Compose deployment binds only
-to localhost and persists uploads and analysis results in the
-`wickettracker-data` named volume.
-
-Useful commands:
-
-```bash
-docker compose ps
-docker compose logs -f wickettracker
-docker compose down
-```
+- [Architecture](ARCHITECTURE.md)
+- [API Reference](API.md)

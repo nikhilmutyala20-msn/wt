@@ -9,6 +9,9 @@ data/*
 !data/ground_truth/
 data/ground_truth/*
 !data/ground_truth/README.md
+# Keep root-level model weights out of the repository; backend/models weights remain allowed below.
+/ball_detector.pt
+/pitch_detector.pt
 **/models/*
 !**/models/pitch_detector.pt
 !**/models/ball_detector.pt

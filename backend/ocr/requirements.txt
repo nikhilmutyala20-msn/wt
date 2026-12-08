@@ -1,6 +1,0 @@
-opencv-python>=4.10
-numpy>=1.26
-easyocr>=1.7.2
-pytesseract>=0.3.10
-torch>=2.2
-torchvision>=0.17

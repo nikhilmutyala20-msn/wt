@@ -65,10 +65,5 @@ class VideoReader:
         for i, ts, frame, _ in self.iter_samples(lambda t: step_seconds):
             yield i, ts, frame
 
-    def get_frame(self, timestamp: float):
-        self.cap.set(cv2.CAP_PROP_POS_MSEC, timestamp * 1000)
-        ok, frame = self.cap.read()
-        return frame if ok else None
-
     def close(self):
         self.cap.release()

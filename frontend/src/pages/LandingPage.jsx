@@ -2,15 +2,13 @@
 
 import { ArrowRight } from "lucide-react";
 import Logo from "../components/Logo";
-import ThemeToggle from "../components/ThemeToggle";
-import { useTheme } from "../theme/ThemeContext";
 
 function StartButton({ onStart }) {
   return (
     <button
       type="button"
       onClick={onStart}
-      className="landing-start-button inline-flex items-center gap-2 rounded-full bg-amber-400 px-9 py-3.5 text-sm font-extrabold tracking-widest text-slate-900 shadow-lg shadow-amber-400/20 transition hover:bg-amber-300 hover:shadow-amber-300/30"
+      className="inline-flex items-center gap-2 rounded-full bg-amber-400 px-9 py-3.5 text-sm font-extrabold tracking-widest text-slate-900 shadow-lg shadow-amber-400/20 transition hover:bg-amber-300 hover:shadow-amber-300/30"
     >
       START <ArrowRight className="h-4 w-4" />
     </button>
@@ -18,25 +16,20 @@ function StartButton({ onStart }) {
 }
 
 export default function LandingPage({ onStart }) {
-  const { theme } = useTheme();
-  const lightMode = theme === "light";
-
   return (
-    <div className="landing-page relative min-h-screen overflow-hidden bg-black text-slate-50">
+    <div className="relative min-h-screen overflow-hidden bg-black text-slate-50">
       <section className="relative flex min-h-[100svh] flex-col">
         <div
           aria-hidden="true"
           className="pointer-events-none absolute inset-0"
           style={{
-            background: lightMode
-              ? "radial-gradient(ellipse 75% 50% at 50% 18%, rgba(37,99,235,0.16), transparent 70%), radial-gradient(ellipse 55% 40% at 80% 75%, rgba(219,39,119,0.10), transparent 70%)"
-              : "radial-gradient(ellipse 75% 50% at 50% 18%, rgba(59,130,246,0.22), transparent 70%), radial-gradient(ellipse 55% 40% at 80% 75%, rgba(236,72,153,0.16), transparent 70%)",
+            background:
+              "radial-gradient(ellipse 75% 50% at 50% 18%, rgba(59,130,246,0.22), transparent 70%), radial-gradient(ellipse 55% 40% at 80% 75%, rgba(236,72,153,0.16), transparent 70%)",
           }}
         />
 
         <header className="relative mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-6 sm:px-8">
-          <Logo light={!lightMode} />
-          <ThemeToggle />
+          <Logo />
         </header>
 
         <div className="relative mx-auto flex w-full max-w-4xl flex-1 flex-col items-center justify-center px-5 pb-24 pt-8 text-center sm:px-8">

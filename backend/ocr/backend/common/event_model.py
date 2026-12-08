@@ -1,5 +1,4 @@
 from dataclasses import dataclass, field, asdict
-from typing import Any
 
 @dataclass
 class WicketEvent:

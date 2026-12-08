@@ -1,31 +1,31 @@
+# Stage 1: Build the React + Vite frontend
 FROM node:20-slim AS frontend-builder
-WORKDIR /frontend
-COPY frontend/package.json frontend/package-lock.json ./
-RUN npm ci
+WORKDIR /app/frontend
+COPY frontend/package*.json ./
+RUN npm install
 COPY frontend/ ./
 RUN npm run build
 
-FROM python:3.12-slim
-
-ENV PYTHONUNBUFFERED=1 \
+# Stage 2: Python runtime with CV/OCR system dependencies
+FROM python:3.11-slim
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
     WICKETTRACKER_HOST=0.0.0.0 \
-    WICKETTRACKER_PORT=8000 \
-    WICKETTRACKER_DATA_DIR=/app/backend/data \
-    WICKETTRACKER_MODEL_DIR=/app/backend/models
-WORKDIR /app
+    WICKETTRACKER_PORT=8000
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
-    ffmpeg libgl1 libglib2.0-0 tesseract-ocr \
+    ffmpeg \
+    tesseract-ocr \
+    libgl1 \
+    libglib2.0-0 \
     && rm -rf /var/lib/apt/lists/*
 
-COPY requirements.txt /app/requirements.txt
-RUN python -m pip install --no-cache-dir -r /app/requirements.txt
+WORKDIR /app
+COPY backend/requirements.txt ./backend/requirements.txt
+RUN pip install --no-cache-dir -r backend/requirements.txt
 
-COPY backend /app/backend
-COPY README.md /app/README.md
-COPY --from=frontend-builder /frontend/dist /app/frontend/dist
+COPY backend/ ./backend/
+COPY --from=frontend-builder /app/frontend/dist ./frontend/dist
 
 EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/health', timeout=5).read()" || exit 1
-CMD ["python", "backend/api.py"]
+CMD ["python3", "backend/api.py"]

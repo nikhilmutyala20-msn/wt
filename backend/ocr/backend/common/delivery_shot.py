@@ -32,7 +32,6 @@ class ShotParams:
     merge_gap: float = 0.8          # samples closer than this belong to one shot
     min_len: float = 0.5            # shorter blips are not a delivery
     scorebug_frac: float = 0.12     # bottom band ignored (scoreboard overlay)
-    cluster_gap: float = 30.0       # shots farther apart than this belong to different deliveries
 
 
 def frame_features(frame, p: ShotParams = None):
@@ -122,41 +121,3 @@ def scan_live_segments(video_path, t0, t1, p: ShotParams = None):
         s['end'] += p.step_seconds                      # a sample represents one step of footage
     segs = [s for s in segs if s['end'] - s['start'] >= p.min_len]
     return segs, {'scanned': True, 'samples': n_samples}
-
-
-def _overlaps(a0, a1, b0, b1, pad=0.0):
-    return min(a1, b1 + pad) - max(a0, b0 - pad) > 0
-
-
-def pick_delivery_segment(segments, replay_segments=(), drs_episodes=(), hi=None, p: ShotParams = None, mode='group'):
-    """Choose the live shot that is THE wicket delivery.
-
-    Between the previous scoreboard state and the wicket there is exactly one new delivery, but replays of
-    the previous ball can sit before it and replays of this ball after it.  Replays that the replay
-    detector knows about (text / pHash-repeat / slow-mo / return-to-primary) and DRS episodes are removed;
-    of what remains, shots closer than ``cluster_gap`` form one group.  We take the LAST group (the wicket
-    ball is the last ball before the scoreboard changed) and, inside it, its FIRST shot (live play precedes
-    any un-flagged normal-speed replay of the same ball)."""
-    p = p or ShotParams()
-    cands = []
-    for s in segments:
-        if hi is not None and s['start'] > hi:
-            continue
-        if any(_overlaps(s['start'], s['end'], r['start'], r['end'], 0.5) for r in replay_segments):
-            continue
-        if any(e.get('start') is not None and e.get('end') is not None and
-               _overlaps(s['start'], s['end'], e['start'], e['end']) for e in drs_episodes):
-            continue
-        cands.append(s)
-    if not cands:
-        return None
-    cands.sort(key=lambda s: s['start'])
-    if mode == 'last':                      # approximate localisation (no usable lower bound): nearest shot before the event
-        return cands[-1]
-    groups = [[cands[0]]]
-    for s in cands[1:]:
-        if s['start'] - groups[-1][-1]['end'] > p.cluster_gap:
-            groups.append([s])
-        else:
-            groups[-1].append(s)
-    return groups[-1][0]

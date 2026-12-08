@@ -12,7 +12,7 @@ The output records when the *current stable value first appeared*
 otherwise make the transition look later than it was.
 """
 from collections import deque
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 
 @dataclass
@@ -61,14 +61,12 @@ class TemporalFusion:
         self.decay = decay
         self.hist: deque[_Obs] = deque(maxlen=self.window)
         self._stable = {'score': None, 'over_ball': None, 'team': None}
-        self._first = {'score': None, 'over_ball': None}
         self.outliers_rejected = 0
         self.outlier_log = []
 
     # -------------------------------------------------------------
     def reset(self):
         self.hist.clear(); self._stable = {'score': None, 'over_ball': None, 'team': None}
-        self._first = {'score': None, 'over_ball': None}
 
     def _vote(self, field_name):
         w, sup, last = {}, {}, {}
@@ -112,7 +110,7 @@ class TemporalFusion:
             conf *= 0.75
         self.hist.append(_Obs(timestamp, sc, ob, cand.team, conf, cand.text,
                               cand.score_alt, repaired, cand.bbox))
-        s = self._resolve('score'); o = self._resolve('over_ball'); t = self._resolve('team')
+        s = self._resolve('score'); self._resolve('over_ball'); self._resolve('team')
         # outlier bookkeeping: newest reading disagrees with a well-supported incumbent
         newest = self.hist[-1]
         if s is not None and newest.score != s:
@@ -131,8 +129,6 @@ class TemporalFusion:
             if not any(x.score == s for x in self.hist) or not any(x.over_ball == o for x in self.hist):
                 return None
             sup_o = [x for x in self.hist if x.score == s or x.over_ball == o]
-        if not sup_o:
-            return None
         # first raw sighting of this composite state within the CONTIGUOUS run ending now
         first = sup_o[0].ts
         run, skipped = [], 0

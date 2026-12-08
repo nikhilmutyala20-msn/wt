@@ -60,7 +60,6 @@ class DRSEngine:
         self.pending_timeout = pending_timeout
         self.candidate_timeout = candidate_timeout
         self.original = None
-        self._review_seen = False
 
     def _set(self, new, ts, text):
         if new == self.state:
@@ -91,7 +90,7 @@ class DRSEngine:
         self.events.append({'timestamp': ts, 'from': 'REVIEW_CANDIDATE', 'to': 'NO_REVIEW', 'text': 'out_without_review'})
         if self._ep in self.episodes:
             self.episodes.remove(self._ep)
-        self._ep = None; self.state = 'NO_REVIEW'; self.original = None; self._review_seen = False
+        self._ep = None; self.state = 'NO_REVIEW'; self.original = None
 
     def _finish_unresolved(self, ts, why):
         self._set('UNRESOLVED', ts, why)
@@ -120,7 +119,7 @@ class DRSEngine:
         if self.state in TERMINAL:
             if sig['out'] or sig['review'] or sig['overturned']:
                 if self._ep is None:
-                    self.state = 'NO_REVIEW'; self.original = None; self._review_seen = False
+                    self.state = 'NO_REVIEW'; self.original = None
                 else:
                     return self.state
             else:
@@ -131,7 +130,7 @@ class DRSEngine:
 
         if self.state == 'NO_REVIEW':
             if sig['review']:
-                self._open(ts, target_idx); self._review_seen = True
+                self._open(ts, target_idx)
                 self._set('REVIEW_PENDING', ts, raw)
                 if self._ep: self._ep['original_decision'] = self.original
             elif sig['out']:
@@ -143,10 +142,8 @@ class DRSEngine:
 
         if self.state == 'REVIEW_CANDIDATE':
             if sig['review']:
-                self._review_seen = True
                 self._set('REVIEW_PENDING', ts, raw)
             elif sig['upheld']:
-                self._review_seen = True
                 self._set('CONFIRMED_OUT', ts, raw + ' | decision upheld keeps OUT')
                 self._close(ts)
             elif sig['not_out'] or sig['overturned']:
@@ -207,7 +204,7 @@ class DRSEngine:
         if self.state != 'NO_REVIEW':
             self.events.append({'timestamp': timestamp, 'from': self.state, 'to': 'NO_REVIEW', 'text': 'delivery finalized'})
         self._ep = None
-        self.state = 'NO_REVIEW'; self.original = None; self._review_seen = False
+        self.state = 'NO_REVIEW'; self.original = None
 
     def latest_episode_near(self, ts, before=10.0, after=None, target_idx=None):
         best = None

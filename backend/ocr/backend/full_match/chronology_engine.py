@@ -5,9 +5,6 @@ from .match_state import MatchState
 from ..common.over_ball_parser import ball_index
 from ..common.ocr_repair import plausible
 
-KINDS = ('PRIMARY_CONTINUATION', 'PRIMARY_TRANSITION', 'SECONDARY_FOOTAGE', 'REPLAY',
-         'HIGHLIGHT_PACKAGE', 'INNINGS_RESET', 'SUPER_OVER_RESET', 'UNKNOWN')
-
 _DECL = re.compile(r'\b(DEC|DECL|DECLARED|DECLARATION)\b|\d{1,4}\s*[/\-]\s*\d{1,2}\s*D\b')
 _FOLLOW = re.compile(r'\bFOLLOW[\s\-]?ON\b|\bENFORCING\s+THE\s+FOLLOW\b|\bF/O\b')
 _SUPER = re.compile(r'\bSUPER[\s\-]?OVER\b')
@@ -277,7 +274,6 @@ class ChronologyEngine:
             )
             if stale_primary_correction:
                 prev = self.primary
-                prev_last = self.primary_last_seen
                 prev_run_start = self.primary_run_start
                 s = self._make_state(obs, timestamp)
                 self._adopt(s, timestamp)
@@ -312,13 +308,12 @@ class ChronologyEngine:
                         self.target is not None or self.required_runs is not None or _FIRST_BALL_LAST_WKT.search(text)):
                     return self._new_innings(obs, timestamp, 'INNINGS_RESET', 't20_overs_completed_with_chase_start', first_seen, text=text)
                 return self._pend_reset(obs, timestamp, first_seen, text=text)
-            if True:
-                seen = (p.innings, runs, wickets, idx) in self._seen or (runs, wickets, idx) in self._seen_any_innings
-                earlier = d < 0 and dr <= 0 and dw <= 0
-                kind = 'REPLAY' if (seen or earlier) else 'SECONDARY_FOOTAGE'
-                return self._nonprimary(obs, timestamp, kind,
-                                        'state_seen_earlier_on_primary_timeline' if seen else
-                                        ('regressed_to_earlier_state' if earlier else 'inconsistent_state_not_on_timeline'))
+            seen = (p.innings, runs, wickets, idx) in self._seen or (runs, wickets, idx) in self._seen_any_innings
+            earlier = d < 0 and dr <= 0 and dw <= 0
+            kind = 'REPLAY' if (seen or earlier) else 'SECONDARY_FOOTAGE'
+            return self._nonprimary(obs, timestamp, kind,
+                                    'state_seen_earlier_on_primary_timeline' if seen else
+                                    ('regressed_to_earlier_state' if earlier else 'inconsistent_state_not_on_timeline'))
 
         suspicious = []
         if dr > max(8, self.cfg.max_runs_per_ball * (d + 1)) + 6:
@@ -535,14 +530,6 @@ class ChronologyEngine:
             h['final_score'] = [self.primary.runs, self.primary.wickets]
             h['final_over'] = f'{self.primary.over}.{self.primary.ball}'
             h['declared'] = bool(self.primary.declaration_status == 'DECLARED')
-
-    def innings_ended(self):
-        return bool(self._terminal_evidence(self.primary))
-
-    def new_innings(self, team=None):
-        self.innings += 1
-        self.primary = None
-        return self.innings
 
 
 class _Override:

@@ -10,6 +10,7 @@ import os
 import shutil
 import subprocess
 import cv2
+from .intervals import overlap_duration
 from .over_ball_parser import ball_index, format_delivery
 
 
@@ -86,13 +87,9 @@ def extract_clip(video_path, start, end, output_path):
     return {'path': output_path, 'backend': 'cv2_mp4v_no_audio', 'start': start, 'end': start + dur, 'frames': n}
 
 
-def _overlap(a0, a1, b0, b1):
-    return max(0.0, min(a1, b1) - max(a0, b0))
-
-
 def _replay_fraction(start, end, replay_segments):
     total = max(end - start, 1e-6)
-    overlap = sum(_overlap(s['start'], s['end'], start, end) for s in replay_segments)
+    overlap = sum(overlap_duration(s['start'], s['end'], start, end) for s in replay_segments)
     return overlap / total
 
 
@@ -196,7 +193,7 @@ def validate_clip(clip, event, replay_segments, timeline_spans, tol=1.5, video_d
             want.add(format_delivery(idx_b - 1))
     checks['timeline_support_over_ball'] = any(s['delivery'] in want for s in sup)
     segs = [s for s in replay_segments if s['end'] >= cs and s['start'] <= ce]
-    rep_in_clip = sum(_overlap(s['start'], s['end'], cs, ce) for s in segs)
+    rep_in_clip = sum(overlap_duration(s['start'], s['end'], cs, ce) for s in segs)
     checks['replay_fraction_of_clip'] = round(rep_in_clip / max(expected, 1e-6), 3)
     checks['not_replay_only'] = checks['replay_fraction_of_clip'] < 0.75
     if not checks['duration_matches_request']:

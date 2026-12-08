@@ -55,7 +55,7 @@ class ReplayDetector:
         self.history_s = cfg.phash_history_seconds if cfg else 900.0
         self.ham = cfg.phash_hamming if cfg else 4
         self.cut_thr = cfg.scene_cut_threshold if cfg else 38.0
-        self.buckets = defaultdict(list)            # band-key -> [(ts, hash)]
+        self.buckets = defaultdict(deque)           # band-key -> deque[(ts, hash)]
         self.order = deque()                        # (ts, hash) for eviction
         self._prev_gray = None
         self._prev_hash_match = None                # (ts_now, ts_match) of previous sample
@@ -71,11 +71,11 @@ class ReplayDetector:
             old_ts, h = self.order.popleft()
             for band in range(4):
                 key = (band, (h >> (16 * band)) & 0xFFFF)
-                lst = self.buckets.get(key)
-                if lst:
-                    if lst and lst[0][0] == old_ts:
-                        lst.pop(0)
-                    if not lst:
+                bucket = self.buckets.get(key)
+                if bucket:
+                    if bucket[0][0] == old_ts:
+                        bucket.popleft()
+                    if not bucket:
                         del self.buckets[key]
 
     def observe_frame(self, frame, ts, extra_frames=None):

@@ -1,6 +1,7 @@
 """Wicket delivery localisation on the scoreboard timeline (v12/v13/v14)."""
 from ..common.over_ball_parser import ball_index
 from ..common.delivery_shot import ShotParams, scan_live_segments
+from ..common.intervals import overlap_duration
 
 LOCALIZED = 'LOCALIZED'
 REVIEW = 'REVIEW'
@@ -12,10 +13,6 @@ def _idx(over, ball):
 
 def _span_idx(s):
     return _idx(s.get('over'), s.get('ball'))
-
-
-def _overlap(a0, a1, b0, b1):
-    return min(a1, b1) - max(a0, b0)
 
 
 def assess_scoreboard_evidence(event, spans, cfg):
@@ -134,11 +131,11 @@ def select_live_wide(segments, L, R, scan_lo, replays, drs_episodes, cfg, first_
         if b - a < min_dur:
             drop('too_short')
             continue
-        if any(_overlap(a, b, r['start'], r['end']) > tol for r in replays):
+        if any(overlap_duration(a, b, r['start'], r['end']) > tol for r in replays):
             drop('overlaps_replay')
             continue
         if any(e.get('start') is not None and e.get('end') is not None and
-               _overlap(a, b, e['start'], e['end']) > tol for e in drs_episodes):
+               overlap_duration(a, b, e['start'], e['end']) > tol for e in drs_episodes):
             drop('overlaps_drs')
             continue
         if not allow_window_edge and float(s['start']) <= scan_lo + 0.3 and not (first_ball and scan_lo <= L):
